@@ -1,4 +1,3 @@
-# backend/main.py
 from fastapi import FastAPI, Depends, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from sqlalchemy.exc import IntegrityError
@@ -22,22 +21,18 @@ models.Base.metadata.create_all(bind=engine)
 @app.post("/orders/", response_model=schemas.OrderResponse)
 def create_order(order: schemas.OrderCreate, db: Session = Depends(get_db)):
     # 1. Fetch the product
-    product = db.query(models.Product).filter(models.Product.id == order.product_id).first()
-    
+    product = db.query(models.Product).filter(models.Product.id == order.product_id).first()    
     if not product:
         raise HTTPException(status_code=404, detail="Product not found")
-        
-    # 2. Inventory Validation (Business Rule)
+
     if product.stock < order.quantity:
         raise HTTPException(status_code=400, detail="Insufficient stock")
-        
-    # 3. Create the order
+
     new_order = models.Order(
         customer_id=order.customer_id,
         product_id=order.product_id,
         quantity=order.quantity
-    )  
-    # 4. Automatic Stock Reduction (Business Rule)
+    )
     product.stock -= order.quantity
     db.add(new_order)
     db.commit()
